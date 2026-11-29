@@ -215,6 +215,16 @@ a.parceiros__logo:hover { border-color: var(--linha-forte); }
 .passo__trocar { margin-left: auto; font-weight: 600; font-size: 13px; }
 .passo__escolha { color: var(--texto-suave); padding-left: calc(28px + var(--espaco-3)); }
 
+/* Chave Pix do barbeiro escolhido (página de agendamento) */
+.pix { margin-left: calc(28px + var(--espaco-3)); display: flex; flex-direction: column; gap: var(--espaco-1);
+  border-left: 2px solid var(--dourado); padding-left: var(--espaco-3); }
+.pix__rotulo { font: 600 11px/14px var(--font-texto); text-transform: uppercase; letter-spacing: .06em; color: var(--texto-suave); }
+.pix__linha { display: flex; align-items: center; gap: var(--espaco-2); min-width: 0; }
+.pix__chave { flex: 1; min-width: 0; min-height: 36px; padding: 0 var(--espaco-2); border: 1px solid var(--linha); border-radius: var(--raio-sm);
+  background: var(--superficie-destaque); color: var(--texto); font: 500 14px/20px var(--font-texto); text-overflow: ellipsis; }
+.pix__linha .btn { flex: none; }
+.pix__aviso { font: 500 13px/18px var(--font-texto); color: var(--sucesso); }
+
 .opcoes { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: var(--espaco-2); }
 .opcoes--grade { display: grid; grid-template-columns: repeat(auto-fill, minmax(120px, 1fr)); }
 .opcao { display: flex; align-items: center; gap: var(--espaco-3); min-height: 56px; padding: var(--espaco-3) var(--espaco-4);

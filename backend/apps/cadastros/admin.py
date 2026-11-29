@@ -18,7 +18,7 @@ class BloqueioInline(admin.TabularInline):
 @admin.register(Barbeiro)
 class BarbeiroAdmin(DaBarbeariaAdmin):
     inlines = [HorarioTrabalhoInline, BloqueioInline]
-    list_display = ['nome', 'telefone', 'ativo', 'barbearia']
+    list_display = ['nome', 'telefone', 'chave_pix', 'ativo', 'barbearia']
     list_filter = ['ativo', 'barbearia']
     search_fields = ['nome']
 

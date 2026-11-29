@@ -15,6 +15,14 @@ from apps.contas.telefones import link_whatsapp, mesmo_telefone, somente_digitos
 class Barbeiro(PertenceABarbearia):
     nome = models.CharField(max_length=120)
     telefone = models.CharField(max_length=20, blank=True)
+    # Opcional. Aparece na página de agendamento quando o cliente escolhe
+    # este barbeiro, para pagar direto a ele. Texto livre (CPF, CNPJ,
+    # telefone, e-mail ou chave aleatória): o sistema não confere o formato,
+    # só exibe. 77 é o tamanho máximo de uma chave Pix (e-mail).
+    chave_pix = models.CharField(
+        'chave Pix', max_length=77, blank=True,
+        help_text='Opcional. Aparece para o cliente que escolher este barbeiro na página de agendamento.',
+    )
     # Barbeiro desativado some da agenda, mas continua no histórico.
     ativo = models.BooleanField(default=True)
     # Opcional: um barbeiro pode existir sem ter login no sistema.

@@ -10,6 +10,17 @@
   </div>
   {% if e.barbeiro %}
     <p class="passo__escolha">{{ e.barbeiro.nome }}</p>
+    {% if e.barbeiro.chave_pix %}
+      <div class="pix">
+        <label class="pix__rotulo" for="chave-pix">Chave Pix de {{ e.barbeiro.nome }}</label>
+        <div class="pix__linha">
+          {# Campo só de leitura: o cliente também consegue selecionar e copiar à mão. #}
+          <input class="pix__chave" id="chave-pix" type="text" value="{{ e.barbeiro.chave_pix }}" readonly>
+          <button class="btn btn--secundario btn--pequeno" type="button" data-copiar-pix="chave-pix">Copiar Pix</button>
+        </div>
+        <p class="pix__aviso" role="status" aria-live="polite" hidden>Chave Pix copiada!</p>
+      </div>
+    {% endif %}
   {% elif e.cartoes %}
     <ul class="opcoes">
       {% for c in e.cartoes %}
@@ -125,5 +136,39 @@
 
 {% if barbearia.telefone %}
   <p class="legenda publico__contato">Dúvidas? Fale com a barbearia: {{ barbearia.telefone }}</p>
+{% endif %}
+
+{% if e.barbeiro.chave_pix %}
+<script>
+  // Copiar a chave Pix. navigator.clipboard é o jeito moderno (exige HTTPS,
+  // que o site tem). Navegadores antigos ou sem permissão caem no
+  // execCommand('copy'), que copia o texto selecionado no campo; o
+  // setSelectionRange é o que faz a seleção funcionar no iPhone.
+  (function () {
+    var botao = document.querySelector('[data-copiar-pix]');
+    var campo = document.getElementById(botao.dataset.copiarPix);
+    var aviso = botao.closest('.pix').querySelector('.pix__aviso');
+    var temporizador;
+
+    function confirmar() {
+      aviso.hidden = false;
+      clearTimeout(temporizador);
+      temporizador = setTimeout(function () { aviso.hidden = true; }, 3000);
+    }
+    function copiarSelecionando() {
+      campo.focus();
+      campo.select();
+      campo.setSelectionRange(0, campo.value.length);
+      try { if (document.execCommand('copy')) confirmar(); } catch (erro) { /* fica selecionado para copiar à mão */ }
+    }
+    botao.addEventListener('click', function () {
+      if (navigator.clipboard && window.isSecureContext) {
+        navigator.clipboard.writeText(campo.value).then(confirmar, copiarSelecionando);
+      } else {
+        copiarSelecionando();
+      }
+    });
+  })();
+</script>
 {% endif %}
 {% endblock %}

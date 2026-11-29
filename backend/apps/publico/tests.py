@@ -194,3 +194,85 @@ class PwaTests(Base):
         lido = pathlib.Path.read_bytes
         with mock.patch.object(pathlib.Path, 'read_bytes', lambda p: lido(p) + b'/* mudou */'):
             self.assertNotEqual(views.versao_dos_arquivos(), antes)
+
+
+class ChavePixTests(Base):
+    """
+    A chave Pix do barbeiro aparece no passo 1 depois que o cliente o escolhe.
+    A cópia em si roda no navegador (JavaScript), que o teste do Django não
+    executa: aqui se confere que o botão está ligado ao campo com a chave
+    certa e que o script de cópia vem junto.
+    """
+
+    CHAVE = 'ricardo@exemplo.com.br'
+
+    def url(self, **params):
+        base = reverse('publico:agendar', args=[self.barbearia.slug])
+        return base + ('?' + '&'.join(f'{k}={v}' for k, v in params.items()) if params else '')
+
+    def test_chave_do_barbeiro_escolhido_aparece_com_o_botao(self):
+        self.ricardo.chave_pix = self.CHAVE
+        self.ricardo.save()
+        resposta = self.client.get(self.url(barbeiro=self.ricardo.pk))
+        self.assertContains(resposta, 'Chave Pix de Ricardo')
+        self.assertContains(resposta, f'value="{self.CHAVE}" readonly')
+        self.assertContains(resposta, 'Copiar Pix')
+        # Continua visível nos passos seguintes, enquanto o barbeiro está escolhido.
+        self.assertContains(self.client.get(self.url(barbeiro=self.ricardo.pk, servico=self.corte.pk)), self.CHAVE)
+
+    def test_botao_copia_a_chave_do_campo(self):
+        self.ricardo.chave_pix = self.CHAVE
+        self.ricardo.save()
+        resposta = self.client.get(self.url(barbeiro=self.ricardo.pk))
+        # O botão aponta para o campo, e o campo guarda a chave.
+        self.assertContains(resposta, 'data-copiar-pix="chave-pix"')
+        self.assertContains(resposta, f'id="chave-pix" type="text" value="{self.CHAVE}"')
+        # Script com a cópia moderna, a alternativa para celulares antigos e a confirmação.
+        self.assertContains(resposta, 'navigator.clipboard.writeText(campo.value)')
+        self.assertContains(resposta, "document.execCommand('copy')")
+        self.assertContains(resposta, 'Chave Pix copiada!')
+
+    def test_chave_nao_aparece_antes_de_escolher_o_barbeiro(self):
+        self.ricardo.chave_pix = self.CHAVE
+        self.ricardo.save()
+        resposta = self.client.get(self.url())
+        self.assertContains(resposta, 'Ricardo')
+        self.assertNotContains(resposta, self.CHAVE)
+        self.assertNotContains(resposta, 'Copiar Pix')
+
+    def test_sem_chave_cadastrada_nada_aparece(self):
+        # Barbeiros já cadastrados ficam sem chave: a página segue como antes.
+        self.assertEqual(Barbeiro.objects.get(pk=self.ricardo.pk).chave_pix, '')
+        resposta = self.client.get(self.url(barbeiro=self.ricardo.pk))
+        self.assertContains(resposta, 'Corte')
+        self.assertNotContains(resposta, 'Chave Pix')
+        self.assertNotContains(resposta, 'Copiar Pix')
+        self.assertNotContains(resposta, 'data-copiar-pix')
+
+    def test_cada_barbeiro_mostra_a_propria_chave(self):
+        self.ricardo.chave_pix = self.CHAVE
+        self.ricardo.save()
+        paulo = Barbeiro.objects.create(barbearia=self.barbearia, nome='Paulo', chave_pix='11987654321')
+        HorarioTrabalho.objects.create(barbeiro=paulo, dia_semana=3, inicio=time(9), fim=time(12))
+        resposta = self.client.get(self.url(barbeiro=paulo.pk))
+        self.assertContains(resposta, '11987654321')
+        self.assertNotContains(resposta, self.CHAVE)
+
+    def test_barbeiro_de_outra_barbearia_nao_aparece(self):
+        outra = Barbearia.objects.create(nome='Barbearia Concorrente')
+        de_fora = Barbeiro.objects.create(barbearia=outra, nome='Estranho', chave_pix='chave-de-outra-barbearia')
+        HorarioTrabalho.objects.create(barbeiro=de_fora, dia_semana=3, inicio=time(9), fim=time(12))
+        # O número do barbeiro de outra barbearia no endereço desta é ignorado.
+        resposta = self.client.get(self.url(barbeiro=de_fora.pk))
+        self.assertNotContains(resposta, 'chave-de-outra-barbearia')
+        self.assertNotContains(resposta, 'Copiar Pix')
+        self.assertContains(resposta, 'Ricardo')  # voltou à escolha de barbeiro
+        # Na página da própria barbearia, a chave aparece normalmente.
+        resposta = self.client.get(reverse('publico:agendar', args=[outra.slug]) + f'?barbeiro={de_fora.pk}')
+        self.assertContains(resposta, 'chave-de-outra-barbearia')
+
+    def test_chave_e_escapada_no_html(self):
+        self.ricardo.chave_pix = '"><script>alert(1)</script>'
+        self.ricardo.save()
+        resposta = self.client.get(self.url(barbeiro=self.ricardo.pk))
+        self.assertNotContains(resposta, '<script>alert(1)</script>')
