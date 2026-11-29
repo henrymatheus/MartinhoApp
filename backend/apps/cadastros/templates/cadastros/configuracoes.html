@@ -1,0 +1,47 @@
+{% extends 'base.html' %}
+{% block titulo %}Configurações{% endblock %}
+{% block conteudo %}
+<div class="cabecalho">
+  <div class="cabecalho__textos">
+    <h1 class="titulo">Configurações</h1>
+    {% if user.e_dono %}<p class="legenda">Serviços, parceiros e as chaves Pix da equipe.</p>{% endif %}
+  </div>
+</div>
+
+{% if user.e_dono %}
+  <ul class="config-grade">
+    <li class="cartao config-cartao">
+      <div class="config-cartao__textos">
+        <h2 class="subtitulo">Serviços</h2>
+        <p class="config-cartao__numero">{{ servicos_ativos }} ativo{{ servicos_ativos|pluralize }}{% if servicos_desativados %} <span class="legenda">· {{ servicos_desativados }} desativado{{ servicos_desativados|pluralize }}</span>{% endif %}</p>
+        <p class="legenda">Nome, preço e duração de cada serviço.</p>
+      </div>
+      <a class="btn btn--secundario btn--pequeno" href="{% url 'cadastros:servicos' %}">Gerenciar serviços</a>
+    </li>
+    {% if user.barbearia.parceiros_habilitado %}
+      <li class="cartao config-cartao">
+        <div class="config-cartao__textos">
+          <h2 class="subtitulo">Parceiros</h2>
+          <p class="config-cartao__numero">{{ parceiros_total }} de {{ parceiros_limite }}</p>
+          <p class="legenda">Logos no rodapé do sistema e da página de agendamento.</p>
+        </div>
+        <a class="btn btn--secundario btn--pequeno" href="{% url 'cadastros:parceiros' %}">Gerenciar parceiros</a>
+      </li>
+    {% endif %}
+    <li class="cartao config-cartao">
+      <div class="config-cartao__textos">
+        <h2 class="subtitulo">Chaves Pix</h2>
+        <p class="config-cartao__numero">{{ barbeiros_com_pix }} de {{ barbeiros_total }} barbeiro{{ barbeiros_total|pluralize }}</p>
+        <p class="legenda">A chave de cada barbeiro aparece para o cliente que o escolher.</p>
+      </div>
+      <a class="btn btn--secundario btn--pequeno" href="{% url 'cadastros:chaves_pix' %}">Gerenciar chaves Pix</a>
+    </li>
+  </ul>
+{% else %}
+  {# Barbeiro com ficha é levado direto à própria chave; aqui chega só quem não tem ficha ativa. #}
+  <div class="cartao vazio">
+    <p class="subtitulo">Seu login não está ligado a um barbeiro</p>
+    <p>Fale com o dono da barbearia para ligar seu login à sua ficha. Depois disso, você cadastra aqui a sua chave Pix.</p>
+  </div>
+{% endif %}
+{% endblock %}

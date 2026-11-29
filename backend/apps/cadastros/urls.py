@@ -12,6 +12,11 @@ urlpatterns = [
     path('horarios/', views.HorariosView.as_view(), name='horarios'),
     path('horarios/<int:pk>/', views.HorariosBarbeiroView.as_view(), name='horarios_barbeiro'),
     path('horarios/<int:pk>/folgas/<int:folga>/remover/', views.RemoverFolgaView.as_view(), name='remover_folga'),
+    # Configurações reúne Serviços, Parceiros e Chaves Pix. Serviços e
+    # Parceiros mantêm os endereços de antes (/servicos/, /parceiros/).
+    path('configuracoes/', views.ConfiguracoesView.as_view(), name='configuracoes'),
+    path('configuracoes/pix/', views.ChavesPixView.as_view(), name='chaves_pix'),
+    path('configuracoes/pix/<int:pk>/', views.EditarChavePixView.as_view(), name='editar_chave_pix'),
     path('servicos/', views.ServicosView.as_view(), name='servicos'),
     path('servicos/novo/', views.NovoServicoView.as_view(), name='novo_servico'),
     path('servicos/<int:pk>/editar/', views.EditarServicoView.as_view(), name='editar_servico'),

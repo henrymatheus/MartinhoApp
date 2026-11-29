@@ -4,7 +4,7 @@ from django.core.files.uploadedfile import UploadedFile
 from django.db import transaction
 
 from .logos import validar_logo
-from .models import Bloqueio, Cliente, HorarioTrabalho, Parceiro, Servico
+from .models import Barbeiro, Bloqueio, Cliente, HorarioTrabalho, Parceiro, Servico
 
 
 class ClienteForm(forms.ModelForm):
@@ -137,6 +137,28 @@ class ServicoForm(forms.ModelForm):
         if repetido.exists():
             raise forms.ValidationError('Já existe um serviço com esse nome.')
         return nome
+
+
+class ChavePixForm(forms.ModelForm):
+    """
+    Só a chave Pix do barbeiro. Como `fields` tem um campo só, qualquer outro
+    dado enviado no formulário (nome, ativo, usuário, barbearia) é ignorado
+    pelo Django: nem o dono nem o barbeiro mudam outra coisa por esta tela.
+    """
+
+    class Meta:
+        model = Barbeiro
+        fields = ['chave_pix']
+        widgets = {
+            'chave_pix': forms.TextInput(attrs={
+                'placeholder': 'CPF, telefone, e-mail ou chave aleatória',
+                'autocomplete': 'off', 'autocapitalize': 'off', 'spellcheck': 'false',
+            }),
+        }
+        help_texts = {
+            'chave_pix': 'Deixe em branco para não mostrar chave Pix. Confira com cuidado: '
+                         'o cliente paga direto nesta chave.',
+        }
 
 
 class ParceiroForm(forms.ModelForm):

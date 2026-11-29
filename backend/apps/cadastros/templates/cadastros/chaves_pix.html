@@ -1,0 +1,33 @@
+{% extends 'base.html' %}
+{% block titulo %}Chaves Pix{% endblock %}
+{% block conteudo %}
+<a class="voltar" href="{% url 'cadastros:configuracoes' %}">‹ Configurações</a>
+<div class="cabecalho">
+  <div class="cabecalho__textos">
+    <h1 class="titulo">Chaves Pix</h1>
+    <p class="legenda">Cada barbeiro recebe na própria chave. Ela aparece na página de agendamento quando o cliente escolhe o barbeiro.</p>
+  </div>
+</div>
+
+{% if barbeiros %}
+  <div class="tabela-rolagem">
+    <table class="tabela">
+      <thead><tr><th>Barbeiro</th><th>Chave Pix</th><th></th></tr></thead>
+      <tbody>
+        {% for b in barbeiros %}
+          <tr>
+            <td><a href="{% url 'cadastros:editar_chave_pix' b.pk %}">{{ b.nome }}</a></td>
+            <td>{% if b.chave_pix %}<span class="chave-pix">{{ b.chave_pix }}</span>{% else %}<span class="legenda">Sem chave</span>{% endif %}</td>
+            <td class="numero"><a class="btn btn--secundario btn--pequeno" href="{% url 'cadastros:editar_chave_pix' b.pk %}">{% if b.chave_pix %}Editar{% else %}Cadastrar{% endif %}</a></td>
+          </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+{% else %}
+  <div class="cartao vazio">
+    <p class="subtitulo">Nenhum barbeiro ativo</p>
+    <p>Cadastre os barbeiros na administração, em Barbeiros.</p>
+  </div>
+{% endif %}
+{% endblock %}

@@ -41,6 +41,11 @@
       </tbody>
     </table>
   </div>
+{% elif sem_ficha %}
+  <div class="cartao vazio">
+    <p class="subtitulo">Seu login não está ligado a um barbeiro</p>
+    <p>Fale com o dono da barbearia para ligar seu login à sua ficha.</p>
+  </div>
 {% else %}
   <div class="cartao vazio">
     <p class="subtitulo">Nenhum barbeiro ativo</p>

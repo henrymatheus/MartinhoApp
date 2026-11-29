@@ -1,0 +1,39 @@
+{% extends 'base.html' %}
+{% block titulo %}Chave Pix{% endblock %}
+{% block classe_pagina %}pagina--estreita{% endblock %}
+{% block conteudo %}
+{% if user.e_dono %}<a class="voltar" href="{% url 'cadastros:chaves_pix' %}">‹ Chaves Pix</a>{% endif %}
+<div class="cabecalho">
+  <div class="cabecalho__textos">
+    <h1 class="titulo">{% if e_minha %}Minha chave Pix{% else %}Chave Pix de {{ barbeiro.nome }}{% endif %}</h1>
+    <p class="legenda">Aparece para o cliente que escolher {% if e_minha %}você{% else %}{{ barbeiro.nome }}{% endif %} na página de agendamento, com o botão "Copiar Pix".</p>
+  </div>
+</div>
+
+<section class="cartao config-atual">
+  <span class="legenda">Chave cadastrada</span>
+  {% if barbeiro.chave_pix %}
+    <span class="chave-pix chave-pix--destaque">{{ barbeiro.chave_pix }}</span>
+  {% else %}
+    <span class="corpo-forte">Nenhuma chave cadastrada</span>
+    <span class="legenda">Sem chave, a página de agendamento não mostra Pix.</span>
+  {% endif %}
+</section>
+
+<form class="cartao formulario" method="post" novalidate>
+  {% csrf_token %}
+  {% for erro in form.non_field_errors %}<p class="erro-geral">{{ erro }}</p>{% endfor %}
+  {% include 'includes/campo.html' with campo=form.chave_pix sem_opcional=True %}
+  <div class="linha-acoes">
+    <button class="btn btn--primario" type="submit">{% if barbeiro.chave_pix %}Salvar nova chave{% else %}Cadastrar chave{% endif %}</button>
+  </div>
+</form>
+
+{% if barbeiro.chave_pix %}
+  <form method="post" onsubmit="return confirm('Apagar a chave Pix? A página de agendamento deixa de mostrar Pix para {{ barbeiro.nome|escapejs }}.');">
+    {% csrf_token %}
+    <input type="hidden" name="chave_pix" value="">
+    <button class="btn btn--perigo btn--pequeno" type="submit">Apagar chave</button>
+  </form>
+{% endif %}
+{% endblock %}

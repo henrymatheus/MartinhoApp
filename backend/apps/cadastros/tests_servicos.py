@@ -64,8 +64,10 @@ class ServicosTests(TestCase):
         self.corte.refresh_from_db()
         self.assertEqual(self.corte.preco, Decimal('40.00'))
 
-    def test_menu_mostra_servicos_so_para_o_dono(self):
+    def test_servicos_ficam_dentro_de_configuracoes(self):
+        # O menu não tem mais o item Serviços: ele está no painel
+        # Configurações, que só mostra o cartão de Serviços para o dono.
         self.client.force_login(self.dono)
-        self.assertContains(self.client.get('/clientes/'), 'href="/servicos/"')
-        self.client.force_login(self.barbeiro)
         self.assertNotContains(self.client.get('/clientes/'), 'href="/servicos/"')
+        self.assertContains(self.client.get('/configuracoes/'), 'href="/servicos/"')
+        self.assertContains(self.client.get('/servicos/'), 'aria-current="page">Configurações')

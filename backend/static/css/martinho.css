@@ -53,6 +53,20 @@ a.parceiros__logo:hover { border-color: var(--linha-forte); }
 .parceiros-gestao__item { display: flex; align-items: center; gap: var(--espaco-4); flex-wrap: wrap; }
 .parceiros-gestao__textos { display: flex; flex-direction: column; flex: 1; min-width: 160px; overflow-wrap: anywhere; }
 
+/* Configurações: cartões lado a lado no computador, um embaixo do outro no
+   celular (auto-fit). Só tokens de cor, então os temas claro e escuro valem. */
+.config-grade { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: var(--espaco-4); }
+.config-cartao { display: flex; flex-direction: column; justify-content: space-between; align-items: flex-start; gap: var(--espaco-4); }
+.config-cartao__textos { display: flex; flex-direction: column; gap: var(--espaco-1); }
+.config-cartao__numero { font: 600 20px/28px var(--font-texto); font-variant-numeric: tabular-nums; }
+.config-atual { display: flex; flex-direction: column; gap: var(--espaco-1); border-left: 3px solid var(--dourado); }
+/* Chave Pix inteira e quebrável: e-mails e chaves aleatórias são longos. */
+.chave-pix { overflow-wrap: anywhere; font-variant-numeric: tabular-nums; }
+.chave-pix--destaque { font: 600 17px/24px var(--font-texto); }
+/* "‹ Configurações": fica colado ao título, apesar do espaço entre blocos da página. */
+.voltar { align-self: flex-start; margin-bottom: calc(-1 * var(--espaco-4)); color: var(--texto-suave); font: 600 13px/18px var(--font-texto); text-decoration: none; }
+.voltar:hover { color: var(--texto); }
+
 .pagina { max-width: 960px; margin: 0 auto; padding: var(--espaco-6) var(--espaco-4) var(--espaco-8); display: flex; flex-direction: column; gap: var(--espaco-6); }
 .pagina--estreita { max-width: 560px; }
 .cabecalho { display: flex; align-items: flex-end; justify-content: space-between; gap: var(--espaco-4); flex-wrap: wrap; }

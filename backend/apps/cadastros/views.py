@@ -13,7 +13,7 @@ from apps.agenda.models import Agendamento
 from apps.contas.models import Barbearia, Usuario
 from apps.contas.views import DaBarbeariaMixin, SoDonoMixin
 
-from .forms import BloqueioForm, ClienteForm, ParceiroForm, SemanaForm, ServicoForm
+from .forms import BloqueioForm, ChavePixForm, ClienteForm, ParceiroForm, SemanaForm, ServicoForm
 from .models import Barbeiro, Bloqueio, Cliente, Parceiro, Servico
 
 
@@ -95,14 +95,26 @@ class EditarClienteView(FormularioClienteMixin, UpdateView):
 
 def barbeiros_visiveis(usuario):
     """
-    Barbeiros cujos horários o usuário pode editar: um usuário com papel
-    "barbeiro" ligado a um barbeiro vê só os próprios; o dono vê todos.
+    Barbeiros cujos horários, ausências e chave Pix o usuário pode editar:
+    o dono vê todos os da barbearia; um usuário com papel "barbeiro" vê só a
+    própria ficha.
+
+    Barbeiro sem ficha ligada não vê ninguém. Antes, ele caía na regra do
+    dono e via (e editava) os horários de todos: a permissão nunca pode
+    "sobrar" para mais quando falta um dado.
     """
     barbeiros = Barbeiro.objects.filter(barbearia=usuario.barbearia, ativo=True)
-    barbeiro_do_usuario = getattr(usuario, 'barbeiro', None)
-    if usuario.papel == Usuario.Papel.BARBEIRO and barbeiro_do_usuario is not None:
+    if usuario.papel == Usuario.Papel.BARBEIRO:
+        barbeiro_do_usuario = getattr(usuario, 'barbeiro', None)
+        if barbeiro_do_usuario is None:
+            return barbeiros.none()
         return barbeiros.filter(pk=barbeiro_do_usuario.pk)
     return barbeiros
+
+
+def sem_ficha(usuario):
+    """Barbeiro cujo login não está ligado a nenhuma ficha de barbeiro."""
+    return usuario.papel == Usuario.Papel.BARBEIRO and getattr(usuario, 'barbeiro', None) is None
 
 
 class HorariosView(DaBarbeariaMixin, TemplateView):
@@ -117,6 +129,7 @@ class HorariosView(DaBarbeariaMixin, TemplateView):
         if len(barbeiros) == 1 and self.request.user.papel == Usuario.Papel.BARBEIRO:
             contexto['ir_direto'] = barbeiros[0]
         contexto['barbeiros'] = barbeiros
+        contexto['sem_ficha'] = sem_ficha(self.request.user)
         contexto['link_publico'] = self.request.build_absolute_uri(
             reverse('publico:agendar', args=[self.barbearia.slug])
         )
@@ -178,7 +191,7 @@ class RemoverFolgaView(DaBarbeariaMixin, View):
 class ServicosView(SoDonoMixin, ListView):
     template_name = 'cadastros/servicos.html'
     context_object_name = 'servicos'
-    secao = 'servicos'
+    secao = 'configuracoes'
 
     def get_queryset(self):
         # Ativos primeiro (o "-" inverte a ordem: True antes de False).
@@ -189,7 +202,7 @@ class FormularioServicoMixin(SoDonoMixin):
     model = Servico
     form_class = ServicoForm
     template_name = 'cadastros/servico_form.html'
-    secao = 'servicos'
+    secao = 'configuracoes'
 
     def get_queryset(self):
         # Na edição, um serviço de outra barbearia não é encontrado (404).
@@ -225,7 +238,7 @@ class ParceirosMixin(SoDonoMixin):
     existem para ela (404), mesmo digitando o endereço.
     """
 
-    secao = 'parceiros'
+    secao = 'configuracoes'
 
     def dispatch(self, request, *args, **kwargs):
         usuario = request.user
@@ -292,3 +305,97 @@ class RemoverParceiroView(ParceirosMixin, View):
         default_storage.delete(arquivo)
         messages.success(request, f'Parceiro {parceiro.nome} removido.')
         return redirect('cadastros:parceiros')
+
+
+# ---------- Configurações (painel) e chaves Pix ----------
+
+
+class ConfiguracoesView(DaBarbeariaMixin, TemplateView):
+    """
+    Painel com os cartões de configuração. O que aparece depende do papel,
+    mas cada tela de destino confere a permissão de novo por conta própria:
+    o painel só organiza a navegação, não é ele que protege nada.
+
+    - Dono: Serviços, Parceiros (se liberado) e Chaves Pix da equipe.
+    - Barbeiro: vai direto para a própria chave Pix (é a única opção dele).
+    """
+
+    template_name = 'cadastros/configuracoes.html'
+    secao = 'configuracoes'
+
+    def get(self, request, *args, **kwargs):
+        usuario = request.user
+        if not usuario.e_dono and not sem_ficha(usuario):
+            meu = barbeiros_visiveis(usuario).first()
+            if meu is not None:
+                return redirect('cadastros:editar_chave_pix', meu.pk)
+        return super().get(request, *args, **kwargs)
+
+    def get_context_data(self, **kwargs):
+        contexto = super().get_context_data(**kwargs)
+        usuario = self.request.user
+        contexto['sem_ficha'] = sem_ficha(usuario)
+        if usuario.e_dono:
+            servicos = Servico.objects.filter(barbearia=self.barbearia)
+            contexto['servicos_ativos'] = servicos.filter(ativo=True).count()
+            contexto['servicos_desativados'] = servicos.filter(ativo=False).count()
+            if self.barbearia.parceiros_habilitado:
+                contexto['parceiros_total'] = Parceiro.objects.filter(barbearia=self.barbearia).count()
+                contexto['parceiros_limite'] = self.barbearia.limite_parceiros
+            equipe = barbeiros_visiveis(usuario)
+            contexto['barbeiros_total'] = equipe.count()
+            contexto['barbeiros_com_pix'] = equipe.exclude(chave_pix='').count()
+        return contexto
+
+
+class ChavesPixView(DaBarbeariaMixin, ListView):
+    """Lista de barbeiros com a chave Pix de cada um (o dono vê a equipe toda)."""
+
+    template_name = 'cadastros/chaves_pix.html'
+    context_object_name = 'barbeiros'
+    secao = 'configuracoes'
+
+    def get_queryset(self):
+        return barbeiros_visiveis(self.request.user)
+
+    def get(self, request, *args, **kwargs):
+        # O barbeiro não tem lista: só existe a chave dele.
+        if not request.user.e_dono:
+            return redirect('cadastros:configuracoes')
+        return super().get(request, *args, **kwargs)
+
+
+class EditarChavePixView(DaBarbeariaMixin, UpdateView):
+    """
+    Cadastrar, trocar ou apagar a chave Pix de um barbeiro.
+
+    Quem pode editar qual barbeiro vem de `barbeiros_visiveis`, a mesma regra
+    dos horários: o dono edita qualquer barbeiro da própria barbearia; o
+    barbeiro, só a própria ficha. Um id de outro barbeiro (ou de outra
+    barbearia) no endereço não é encontrado: 404.
+    """
+
+    form_class = ChavePixForm
+    template_name = 'cadastros/chave_pix_form.html'
+    context_object_name = 'barbeiro'
+    secao = 'configuracoes'
+
+    def get_queryset(self):
+        return barbeiros_visiveis(self.request.user)
+
+    def get_context_data(self, **kwargs):
+        contexto = super().get_context_data(**kwargs)
+        # "Minha chave Pix" quando a ficha é do próprio usuário; senão, "de Fulano".
+        contexto['e_minha'] = self.object.usuario_id == self.request.user.pk
+        return contexto
+
+    def form_valid(self, form):
+        chave = form.cleaned_data['chave_pix']
+        if chave:
+            messages.success(self.request, f'Chave Pix de {self.object.nome} salva: {chave}')
+        else:
+            messages.success(self.request, f'Chave Pix de {self.object.nome} apagada. A página de agendamento não mostra Pix.')
+        return super().form_valid(form)
+
+    def get_success_url(self):
+        return reverse('cadastros:editar_chave_pix', args=[self.object.pk])
